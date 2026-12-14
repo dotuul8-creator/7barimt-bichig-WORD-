@@ -958,6 +958,7 @@ html[data-wv="2013"] .astat{background:#2b579a;color:#fff}
 .caret{animation:blink 1s steps(1) infinite;color:#111;font-weight:300}
 @keyframes blink{50%{opacity:0}}
 .wsim .pshp.sel,.wsim .pimg.sel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;color:inherit;min-height:0;font:inherit}
+.tfilt{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-right:8px}.tfilt .sel{width:auto;min-width:200px}
 
 </style>
 <script src="config.js"></script>
@@ -1769,11 +1770,14 @@ function homeStats(){const t=totals(rec),{r,nx}=rankOf(t.xp);return `<div class=
  <div class="stats"><div class="stat"><b>${t.pts}<small style="font-size:15px">/${MAXP}</small></b><span>Нийт оноо</span></div><div class="stat"><b>${t.done}<small style="font-size:15px">/${LN*3}</small></b><span>Даалгавар</span></div><div class="stat"><b>${t.th}<small style="font-size:15px">/${LN}</small></b><span>Онол уншсан</span></div><div class="stat"><b>${t.bd}<small style="font-size:15px">/${BADGES.length}</small></b><span>Тэмдэг</span></div></div>
  <div class="row" style="margin-top:16px"><a class="btn" href="#/l/${nextLesson()}">▶ Үргэлжлүүлэх</a><a class="btn ghost" href="#/me">📈 Миний ахиц</a></div>`}
 function nextLesson(){for(const L of LESSONS){if(lessonTried(rec,L.id)<3)return L.id}return 1}
-function loginCard(){return `<form class="card pad" id="lg" style="margin-top:18px" autocomplete="off"><h3>👋 Нэвтрэх</h3><div class="login"><div><label class="lb" for="lc">Анги</label>${CLASSES.length?`<select class="inp" id="lc" required><option value="">— ангиа сонго —</option>${CLASSES.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`:'<input class="inp" id="lc" placeholder="ж: 7а" maxlength="8" required>'}</div><div><label class="lb" for="ln">Овог нэр</label><input class="inp" id="ln" placeholder="ж: Б.Болд" maxlength="40" required></div><div class="full"><label class="lb" for="lp">Нууц тоо (4 оронтой)</label><input class="inp" id="lp" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Анх удаа бол өөрөө зохиогоод санаарай" required></div></div>
+/* class name typed by the student: «7 А», «7a», «7-а» → «7а» */
+function normCls(v){const L={a:'а',b:'б',v:'в',g:'г',d:'д',e:'е',j:'ж',z:'з',i:'и',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',r:'р',s:'с',t:'т',u:'у',f:'ф',h:'х',c:'ц'};
+ let c=String(v||'').trim().toLowerCase().replace(/[\s\-_.\/]+/g,'').replace(/[a-z]/g,x=>L[x]||x);return /^\d{1,2}[а-яёөү]{0,3}$/.test(c)?c:''}
+function loginCard(){return `<form class="card pad" id="lg" style="margin-top:18px" autocomplete="off"><h3>👋 Нэвтрэх</h3><div class="login"><div><label class="lb" for="lc">Анги</label><input class="inp" id="lc" placeholder="ж: 7а, 7б" maxlength="8" required list="lcl" autocomplete="off"><datalist id="lcl">${CLASSES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><small class="mut" style="font-size:12px">Ангиа тоо + үсгээр бичнэ (ж: 7а)</small></div><div><label class="lb" for="ln">Овог нэр</label><input class="inp" id="ln" placeholder="ж: Б.Болд" maxlength="40" required></div><div class="full"><label class="lb" for="lp">Нууц тоо (4 оронтой)</label><input class="inp" id="lp" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Анх удаа бол өөрөө зохиогоод санаарай" required></div></div>
  <p class="sm mut" style="margin:10px 0">Дараа дахин орохдоо анги, нэр, нууц тоогоо яг ижлээр бичвэл өмнөх ахиц чинь хадгалагдсан байна.${ONLINE?'':' <b>(Одоогоор зөвхөн энэ төхөөрөмжид хадгалагдана.)</b>'}</p><button class="btn" type="submit" id="lb">Эхлэх 🚀</button><span id="lm" class="sm" style="margin-left:10px;color:var(--bad)"></span></form>`}
 function bindLogin(){$$('[data-need]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$('#lc')&&$('#lc').focus();toast('Эхлээд нэвтэрнэ үү')}));
- $('#lg').addEventListener('submit',async e=>{e.preventDefault();const cls=$('#lc').value.trim().toLowerCase().replace(/\s+/g,''),name=$('#ln').value.trim().replace(/\s+/g,' '),pin=$('#lp').value.trim();const msg=$('#lm');
-  if(!cls){msg.textContent='Ангиа сонгоно уу';return}
+ $('#lg').addEventListener('submit',async e=>{e.preventDefault();const cls=normCls($('#lc').value),name=$('#ln').value.trim().replace(/\s+/g,' '),pin=$('#lp').value.trim();const msg=$('#lm');
+  if(!cls){msg.textContent='Ангиа зөв бичнэ үү (ж: 7а)';return}
   if(!/^\d{4}$/.test(pin)){msg.textContent='Нууц тоо 4 оронтой цифр байна';return}
   if(name.length<2){msg.textContent='Нэрээ бичнэ үү';return}
   const k=keyOf(cls,name),spin=hash('p'+pin);let local=LS.get('mt7w.rec.'+k,null);
@@ -2225,10 +2229,10 @@ function summ(R){const n=R.length;const lAvg=LESSONS.map((L,i)=>{const t=R.filte
  const lv=['a','b','c','d'].map(c=>R.filter(x=>x.done&&levelOf(Math.round(x.avg))[1]===c).length);const none=R.filter(x=>!x.done).length;
  const tried=lAvg.map((x,i)=>[x,i]).filter(z=>z[0].n);const weak=tried.length?tried.sort((a,b)=>a[0].avg-b[0].avg)[0][1]:-1;
  const q=R.filter(x=>x.q!=null);return{n,lAvg,act,act7,avgTot,doneP,lv,none,weak,pend:R.reduce((s,x)=>s+x.pend,0),qAvg:q.length?q.reduce((s,x)=>s+x.q,0)/q.length:null}}
-function paintT(){const all=rows();const classes=[...new Set(all.map(x=>x.cls).concat(CLASSES))].sort((a,b)=>a.localeCompare(b,'mn'));
+function paintT(){const all=rows();const classes=[...new Set(all.map(x=>x.cls))].sort((a,b)=>a.localeCompare(b,'mn'));
  if(tCls!=='__ov'&&tCls!=='__all'&&!classes.includes(tCls))tCls='__ov';
- $('#tcl').innerHTML=[['__ov','🏫 Ангиуд (нэгтгэл)',classes.length]].concat(classes.map(c=>[c,c,all.filter(x=>x.cls===c).length]),[['__all','👥 Бүх сурагч',all.length]]).map(c=>`<button type="button" class="chip ${tCls===c[0]?'on':''}" data-c="${esc(c[0])}">${esc(c[1])} <span style="opacity:.7">${c[2]}</span></button>`).join('');
- $('#tcl').onclick=e=>{const b=e.target.closest('[data-c]');if(b){tCls=b.dataset.c;paintT();window.scrollTo({top:0,behavior:'smooth'})}};
+ $('#tcl').innerHTML=`<label class="tfilt">🔎 Анги шүүх: <select class="sel" id="tsel"><option value="__ov" ${tCls==='__ov'?'selected':''}>Бүх анги (нэгтгэл)</option>${classes.map(c=>`<option value="${esc(c)}" ${tCls===c?'selected':''}>${esc(c)} анги (${all.filter(x=>x.cls===c).length})</option>`).join('')}<option value="__all" ${tCls==='__all'?'selected':''}>Бүх сурагч (жагсаалт)</option></select></label>`+[['__ov','🏫 Ангиуд (нэгтгэл)',classes.length]].concat(classes.map(c=>[c,c,all.filter(x=>x.cls===c).length]),[['__all','👥 Бүх сурагч',all.length]]).map(c=>`<button type="button" class="chip ${tCls===c[0]?'on':''}" data-c="${esc(c[0])}">${esc(c[1])} <span style="opacity:.7">${c[2]}</span></button>`).join('');
+ $('#tsel').onchange=e=>{tCls=e.target.value;paintT()};$('#tcl').onclick=e=>{const b=e.target.closest('[data-c]');if(b){tCls=b.dataset.c;paintT();window.scrollTo({top:0,behavior:'smooth'})}};
  if(tCls==='__ov')return overview(all,classes);
  let R=all.filter(x=>(tCls==='__all'||x.cls===tCls)&&(!tQ||N(x.name).includes(N(tQ))));
  const[sk,sd]=tSort;R.sort((a,b)=>{const va=sk.startsWith('L')?a.ls[+sk.slice(1)].s:a[sk],vb=sk.startsWith('L')?b.ls[+sk.slice(1)].s:b[sk];return (va>vb?1:va<vb?-1:0)*sd||a.name.localeCompare(b.name)});
